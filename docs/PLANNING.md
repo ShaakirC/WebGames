@@ -722,12 +722,13 @@ on. After each verse, the other player gives it a **percentage rating**. Who goe
    - **Source:** 🎛️ *Beat machine* (built in) or 💿 *My tracks (n)* (disabled while `freestyle-tracks.js` lists none).
    - **Style** (beat machine only): Random, Boom bap, Trap, Lo-fi.
    - A line naming this round's beat ("Boom bap beat at 90 BPM", or "Closest track: X (93 BPM)" plus its credit),
-     **▶ Preview** (plays it, no count-in) and **🎲 New beat / Another** (re-rolls the round's seed).
+     **▶ Preview** (plays it, no intro) and **🎲 New beat / Another** (re-rolls the round's seed).
 2. **Gate** (`ui.gate`): "🎤 X, you're on the mic", the rules, then **▶ Drop the beat**. The second player's gate
    says "Same beat as X, fresh words".
 3. **Verse:** a HUD (name, "Bar n / N", BPM, beat title, **⏹ Stop**), a progress bar, then the current bar (big, with
-   the ball) and the next 3 bars (faded) so the rapper can see the words coming. A **4-beat count-in** row ("4 3 2 1")
-   comes first. Bar numbers show on the first bar of each couplet (↳ on the second). The two bars of a couplet
+   the ball) and the next 3 bars (faded) so the rapper can see the words coming. A **2-bar intro** of the beat itself
+   comes first (user request, 2026-12-18), so the rapper can get the feel and plan the first line while the first words
+   are already showing below. The second intro bar counts down "4 3 2 1". Bar numbers show on the first bar of each couplet (↳ on the second). The two bars of a couplet
    share a colour, and couplets alternate accent / amber. The block the ball lands on gets the rapper's colour.
    The verse ends by itself after the last bar (or when a file track runs out, or on Stop).
 4. **Rating:** "Y, rate X's verse", a 0–100 slider with a big % and an emoji, quick buttons (25/50/75/90/100),
@@ -746,20 +747,21 @@ word rhymes with every other). Each couplet takes a family not used in this vers
 last 40 used (`recent`), then two random words from it.
 
 **Beat engine:** `js/games/freestyle-beats.js` sets `GameHub.assets.freestyle.beats` (`createEngine()` →
-`play(beat, { countIn, onEnded })` → `{ beatAt(), stop() }`, plus `close()`). Two kinds of beat:
+`play(beat, { intro, onEnded })` → `{ beatAt(), stop() }`, plus `close()`). Two kinds of beat:
 - **`synth`**: drawn live with the Web Audio API, no samples: sine kick, noise snare/clap/hats, triangle bass or a
   saturated 808 with glide, and piano / Rhodes / pad chords. A look-ahead scheduler (25ms timer, 0.2s ahead) plays
   2-bar drum patterns over a 4-bar minor progression. The round's `seed` picks the pattern variants, key and
   progression, so both players hear the same beat. Styles: Boom bap (swing, piano stabs), Trap (half-time clap,
-  16th hats with triplet rolls, 808s, pad), Lo-fi (heavy swing, Rhodes, vinyl crackle). The count-in is 4 clicks.
+  16th hats with triplet rolls, 808s, pad), Lo-fi (heavy swing, Rhodes, vinyl crackle). During the intro the loop
+  wraps backwards (the last two chords of the progression), so the verse's bar 1 lands on the first chord.
 - **`file`**: a track from `js/games/freestyle-tracks.js`, played with a plain `<audio>` element (works over
   `file://`; `fetch` + `decodeAudioData` doesn't). Its clock is the element's `currentTime`, smoothed between updates.
 
 **Custom tracks (for later):** drop files in `audio/freestyle/` and add `{ title, src, bpm, offset, credit }` entries
 to `freestyle-tracks.js` (instructions in that file). With *My tracks*, the round uses the track whose BPM is closest
 to the chosen BPM (ties: a random one, chosen by the seed) and plays it at its own BPM. `offset` is the time of the
-downbeat of the verse's bar 1. The track's own audio from one bar before that is the count-in (shortened if the
-offset is under one bar). If a file won't play, an error banner shows and the game goes back to the gate.
+downbeat of the verse's bar 1. The track's own audio from two bars before that is the intro (shortened if the
+offset is under two bars). If a file won't play, an error banner shows and the game goes back to the gate.
 
 **State** (`state` key)
 ```js
@@ -919,3 +921,4 @@ There are no automated tests yet. Before you finish a change:
 - **2026-10-28:** Wall Race: opening setup. Each player places up to 3 walls (from their budget) before the race, first player first.
 - **2026-12-18:** Added Freestyle (rap over a built-in Web Audio beat machine or your own tracks, closest-BPM track pick,
   karaoke bouncing ball on 4 blocks per bar with couplet rhyme words, 8–64 bars, percentage ratings and averages).
+- **2026-12-18:** Freestyle: the 4-click count-in is replaced by a 2-bar intro of the beat itself, to get the feel and plan the first line.

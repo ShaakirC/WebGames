@@ -20,7 +20,8 @@
 
   const BPM = { min: 60, max: 160, step: 2, def: 90 };
   const BARS = { min: 8, max: 64, step: 8, def: 16 };
-  const COUNT_IN = 4;          // beats before bar 1
+  const INTRO_BARS = 2;        // bars of the beat before the verse starts
+  const COUNT_IN = INTRO_BARS * 4;
   const UPCOMING = 3;          // rows shown after the current one
   const RECENT_MAX = 40;       // rhyme families kept out of the next deals
   const DEFAULT_RATING = 75;
@@ -150,7 +151,7 @@
         const token = {};
         preview = token;
         error = '';
-        engine.play(resolveBeat(state), { countIn: false, onEnded: () => { if (preview === token) { stopPreview(); render(); } } })
+        engine.play(resolveBeat(state), { intro: 0, onEnded: () => { if (preview === token) { stopPreview(); render(); } } })
           .then((player) => {
             if (preview !== token) { player.stop(0.05); return; }
             token.player = player;
@@ -184,7 +185,7 @@
         live = { beat, player: null, bar: null, beatNo: null, raf: 0, centers: [], els: null };
         const token = live;
         renderTurn();
-        engine.play(beat, { countIn: true, onEnded: () => { if (live === token) finishTurn(true); } })
+        engine.play(beat, { intro: COUNT_IN, onEnded: () => { if (live === token) finishTurn(true); } })
           .then((player) => {
             if (live !== token) { player.stop(0.05); return; }
             live.player = player;
@@ -223,7 +224,7 @@
         if (b >= COUNT_IN + bars * 4) { finishTurn(false); return; }
 
         const bi = Math.floor(b);
-        const bar = Math.max(-1, Math.floor(bi / 4) - 1); // -1 = count-in
+        const bar = Math.max(-INTRO_BARS, Math.floor(bi / 4) - INTRO_BARS); // negative = intro
         if (bar !== live.bar) { live.bar = bar; drawLines(); }
 
         if (bi !== live.beatNo && bi >= 0) {
@@ -278,11 +279,12 @@
             h('span', { class: 'fs-row__num' }, barIdx === bars ? '🏁' : ''),
             h('div', { class: 'fs-row__blocks' }, [0, 1, 2, 3].map(() => h('div', { class: 'fs-block' }))));
         }
-        if (barIdx < 0) {
+        if (barIdx < 0) { // intro: the last bar counts down 4 3 2 1
+          const last = barIdx === -1;
           return h('div', { class: 'fs-row is-count' + (current ? ' is-current' : '') },
-            h('span', { class: 'fs-row__num' }, 'Ready'),
+            h('span', { class: 'fs-row__num', title: last ? 'Get ready' : 'Intro' }, last ? '⏳' : '🎧'),
             h('div', { class: 'fs-row__blocks' },
-              [0, 1, 2, 3].map((k) => h('div', { class: 'fs-block' }, String(COUNT_IN - k)))));
+              [0, 1, 2, 3].map((k) => h('div', { class: 'fs-block' }, last ? String(4 - k) : ''))));
         }
         const couplet = Math.floor(barIdx / 2);
         const cls = `fs-row ${couplet % 2 ? 'is-b' : 'is-a'}${current ? ' is-current' : ''}`;
@@ -308,7 +310,7 @@
         measureCenters();
 
         const shown = Math.max(0, bar + 1);
-        els.barText.textContent = bar < 0 ? 'Count-in' : `Bar ${shown} / ${bars}`;
+        els.barText.textContent = bar < 0 ? 'Intro: get the feel' : `Bar ${shown} / ${bars}`;
         els.progress.style.width = `${(Math.max(0, bar) / bars) * 100}%`;
       }
 
@@ -319,7 +321,7 @@
         const els = {
           lines: h('div', { class: 'fs-lines', 'aria-live': 'off' }),
           ball: h('div', { class: 'fs-ball', 'aria-hidden': 'true' }),
-          barText: h('span', { class: 'fs-hud__bar' }, 'Count-in'),
+          barText: h('span', { class: 'fs-hud__bar' }, 'Intro: get the feel'),
           progress: h('div', { class: 'fs-progress__fill' }),
           blocks: [],
         };
@@ -339,7 +341,7 @@
             h('p', { class: 'fs-hint' }, 'Land the word on beat 4. Every two bars rhyme (same colour).')
           ),
         ]);
-        live.bar = -1;
+        live.bar = -INTRO_BARS;
         drawLines();
         moveBall(-1);
       }
@@ -450,7 +452,7 @@
               h('li', null, 'The ball bounces on the 4 beats of every bar.'),
               h('li', null, 'Beat 4 shows the word to end the bar on.'),
               h('li', null, 'Every two bars rhyme. Upcoming words show below, so plan ahead.'),
-              h('li', null, `You get a 4-beat count-in, then ${state.settings.bars} bars.`)),
+              h('li', null, `The beat plays for ${INTRO_BARS} bars first, so you can feel it and plan your first line. Then ${state.settings.bars} bars.`)),
             firstDone && h('p', { class: 'fs-gate__note' }, `Same beat as ${other.name}, fresh words.`),
           ],
           actionLabel: '▶ Drop the beat',

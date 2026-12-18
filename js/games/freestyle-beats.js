@@ -2,8 +2,10 @@
  * Freestyle: beat engine (loads before freestyle.js, sets GameHub.assets.freestyle.beats).
  *
  *   const engine = beats.createEngine();
- *   engine.play(beat, { countIn, onEnded }) -> Promise<player>   call it inside a click handler
- *   player.beatAt()   beats since playback started (count-in included); negative just before the start
+ *   engine.play(beat, { intro, onEnded }) -> Promise<player>   call it inside a click handler
+ *       intro        beats of the beat to play before the verse's bar 1 (0 = none). For a synth beat these
+ *                    are ordinary bars of the groove, timed so the verse starts on the first chord.
+ *   player.beatAt()   beats since playback started (intro included); negative just before the start
  *   player.stop()     fade out and release
  *   engine.close()    stop everything and close the AudioContext
  *
@@ -175,16 +177,6 @@
         n.connect(f).connect(g).connect(out);
       },
 
-      click(out, t, accent) {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'square';
-        o.frequency.value = accent ? 2100 : 1500;
-        env(ctx, g, t, 0.16, 0.001, 0.045);
-        o.connect(g).connect(out);
-        o.start(t); o.stop(t + 0.08);
-      },
-
       bass(out, t, midi, dur, vel = 1) {
         const o = ctx.createOscillator();
         const f = ctx.createBiquadFilter();
@@ -293,7 +285,7 @@
 
     const spb = 60 / beat.bpm;
     const step = spb / 4;
-    const countSteps = opts.countIn ? 16 : 0;
+    const introSteps = (opts.intro || 0) * 4;
     const t0 = ctx.currentTime + 0.12;
     let n = 0;
     let crackle = null;
@@ -315,14 +307,12 @@
 
     let last808 = null;
     function schedule(i, t) {
-      if (i < countSteps) {
-        if (i % 4 === 0) voices.click(out, t, i === 0);
-        return;
-      }
-      const s = i - countSteps;
-      const s32 = s % 32;
-      const bar = Math.floor(s / 16);
-      const tt = s % 2 === 1 ? t + style.swing * step : t;
+      // s < 0 during the intro: the loop wraps, so the intro plays the end of the progression
+      // and the verse's bar 1 lands on the first chord.
+      const s = i - introSteps;
+      const s32 = ((s % 32) + 32) % 32;
+      const bar = ((Math.floor(s / 16) % prog.length) + prog.length) % prog.length;
+      const tt = s32 % 2 === 1 ? t + style.swing * step : t;
 
       if (kick.has(s32)) {
         voices.kick(out, t, s32 % 16 === 0 ? 1 : 0.85);
@@ -407,7 +397,8 @@
     const tr = beat.track;
     const spb = 60 / tr.bpm;
     const offset = Number(tr.offset) || 0;
-    const lead = opts.countIn ? 4 * spb : 0;
+    const intro = opts.intro || 0;
+    const lead = intro * spb;
     const startAt = Math.max(0, offset - lead);
     const audio = new Audio();
     audio.preload = 'auto';
@@ -432,7 +423,7 @@
     }
 
     const player = {
-      beatAt: () => (mediaTime() - offset) / spb + (opts.countIn ? 4 : 0),
+      beatAt: () => (mediaTime() - offset) / spb + intro,
       stop(fade = 0.3) {
         if (stopped) return;
         stopped = true;

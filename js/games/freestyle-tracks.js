@@ -11,8 +11,8 @@
  *      src     path relative to index.html
  *      bpm     the track's tempo (use your DAW or any online "tap tempo" tool)
  *      offset  seconds from the start of the file to the downbeat where bar 1 of the verse
- *              should start. If that's at least one bar in (4 × 60 / bpm seconds), the track
- *              itself plays the 4-beat count-in; otherwise the count-in is cut short.
+ *              should start. The 2 bars before it are the intro (8 × 60 / bpm seconds), so give
+ *              it at least that much lead-in; otherwise the intro is cut short.
  *      credit  optional: producer and licence, shown under the title
  * 3. If the file is shorter than offset + the chosen bars, the turn ends when the track does.
  *
