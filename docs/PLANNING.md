@@ -60,6 +60,8 @@ js/
   games/<id>-words.js etc.  Optional data file for a game; sets GameHub.assets['<id>']; loads before the game
   games/_template.js        Starter for new games (NOT loaded by index.html)
   app.js                    Boot: GameHub.start()
+audio/
+  freestyle/                Your own instrumentals for Freestyle (listed in js/games/freestyle-tracks.js)
 docs/
   PLANNING.md               This file
 CLAUDE.md                   Short agent briefing that points here
@@ -202,6 +204,7 @@ All keys are prefixed `gamenight:`.
 | `gamenight:game:dots-and-boxes:state` | Dots & Boxes | see §6.8 |
 | `gamenight:game:gomoku:state` | Gomoku | see §6.9 |
 | `gamenight:game:wall-race:state` | Wall Race | see §6.10 |
+| `gamenight:game:freestyle:state` | Freestyle | see §6.11 |
 
 If you change a game's state shape incompatibly, either migrate it in `mount()`
 or rename the key (e.g. `state.v2`) so old saves don't crash the game.
@@ -704,6 +707,84 @@ Walls left = `budget` minus that player's walls, never stored. A save without a 
 existed) gets the default on mount; otherwise both Walls buttons would stay disabled. A save without `phase` (from
 before setup existed) is treated as `'play'`.
 
+### 6.11 Freestyle (`freestyle`)
+**User idea (2026-12-18).** Not competitive, just for fun.
+
+**How it's played:** each round, both players rap one verse over the same beat. The screen shows a karaoke-style
+row of **4 blocks per bar, one per beat**, and a ball that bounces from block to block in time. Blocks 1–3 are
+empty, and **block 4 holds the word to end the bar on**. Rhyme scheme is couplets: bars 1+2 rhyme, 3+4 rhyme, and so
+on. After each verse, the other player gives it a **percentage rating**. Who goes first alternates by round.
+
+**Flow**
+1. **Settings bar** (only before the round's first verse, then read-only pills, so both verses match). All carry over:
+   - **BPM** − / + (60–160 in steps of 2, default 90).
+   - **Bars** − / + (8–64 in steps of 8, default 16): the turn length.
+   - **Source:** 🎛️ *Beat machine* (built in) or 💿 *My tracks (n)* (disabled while `freestyle-tracks.js` lists none).
+   - **Style** (beat machine only): Random, Boom bap, Trap, Lo-fi.
+   - A line naming this round's beat ("Boom bap beat at 90 BPM", or "Closest track: X (93 BPM)" plus its credit),
+     **▶ Preview** (plays it, no count-in) and **🎲 New beat / Another** (re-rolls the round's seed).
+2. **Gate** (`ui.gate`): "🎤 X, you're on the mic", the rules, then **▶ Drop the beat**. The second player's gate
+   says "Same beat as X, fresh words".
+3. **Verse:** a HUD (name, "Bar n / N", BPM, beat title, **⏹ Stop**), a progress bar, then the current bar (big, with
+   the ball) and the next 3 bars (faded) so the rapper can see the words coming. A **4-beat count-in** row ("4 3 2 1")
+   comes first. Bar numbers show on the first bar of each couplet (↳ on the second). The two bars of a couplet
+   share a colour, and couplets alternate accent / amber. The block the ball lands on gets the rapper's colour.
+   The verse ends by itself after the last bar (or when a file track runs out, or on Stop).
+4. **Rating:** "Y, rate X's verse", a 0–100 slider with a big % and an emoji, quick buttons (25/50/75/90/100),
+   **Save rating** or *Skip*. Then the other player's gate, or the results.
+5. **Results:** both verses (rating, bars done, a fold-out list of their rhyme words), each player's average, and
+   *Next round*. The banner names the higher rating, just for fun. The toolbar chips show each player's average
+   rating (– before any). *Reset scores* clears all ratings and sets the round back to 1.
+
+**Ball timing:** the screen is drawn with `requestAnimationFrame` from the audio clock (`player.beatAt()`), never from
+timers, so it can't drift. Between beats the ball moves in a straight line across and a parabola up (a higher hop
+from block 4 back to block 1). Only the rows are rebuilt, once per bar. Nothing else is redrawn during a verse.
+Under `prefers-reduced-motion` the ball jumps from block to block without the arc.
+
+**Rhyme words:** `js/games/freestyle-rhymes.js`, about 95 hand-picked families (one per line, space-separated, every
+word rhymes with every other). Each couplet takes a family not used in this verse and, where possible, not among the
+last 40 used (`recent`), then two random words from it.
+
+**Beat engine:** `js/games/freestyle-beats.js` sets `GameHub.assets.freestyle.beats` (`createEngine()` →
+`play(beat, { countIn, onEnded })` → `{ beatAt(), stop() }`, plus `close()`). Two kinds of beat:
+- **`synth`**: drawn live with the Web Audio API, no samples: sine kick, noise snare/clap/hats, triangle bass or a
+  saturated 808 with glide, and piano / Rhodes / pad chords. A look-ahead scheduler (25ms timer, 0.2s ahead) plays
+  2-bar drum patterns over a 4-bar minor progression. The round's `seed` picks the pattern variants, key and
+  progression, so both players hear the same beat. Styles: Boom bap (swing, piano stabs), Trap (half-time clap,
+  16th hats with triplet rolls, 808s, pad), Lo-fi (heavy swing, Rhodes, vinyl crackle). The count-in is 4 clicks.
+- **`file`**: a track from `js/games/freestyle-tracks.js`, played with a plain `<audio>` element (works over
+  `file://`; `fetch` + `decodeAudioData` doesn't). Its clock is the element's `currentTime`, smoothed between updates.
+
+**Custom tracks (for later):** drop files in `audio/freestyle/` and add `{ title, src, bpm, offset, credit }` entries
+to `freestyle-tracks.js` (instructions in that file). With *My tracks*, the round uses the track whose BPM is closest
+to the chosen BPM (ties: a random one, chosen by the seed) and plays it at its own BPM. `offset` is the time of the
+downbeat of the verse's bar 1. The track's own audio from one bar before that is the count-in (shortened if the
+offset is under one bar). If a file won't play, an error banner shows and the game goes back to the gate.
+
+**State** (`state` key)
+```js
+{
+  round: 1,
+  settings: { bpm: 90, bars: 16, source: 'synth' | 'files', style: 'random' | 'boom-bap' | 'trap' | 'lofi' },
+  seed: 123456,                 // picks the synth beat (or the tie-break track) for the round
+  first: 0 | 1, rapper: 0 | 1,  // who raps first this round / who's up now
+  phase: 'gate' | 'turn' | 'rate' | 'results',
+  turns: [                      // turns[i] = player i's verse this round, null until started
+    { words: ['flow', 'show', …], barsDone: 16, stopped: false, rating: null | 0–100 }, …
+  ],
+  ratings: [[85, 90], [70]],    // every saved rating per player, for the averages
+  recent: [12, 40, …]           // rhyme family indexes used lately
+}
+```
+A refresh or leaving the game mid-verse can't resume the audio, so that verse is dropped and its gate comes back
+(with new words). A save with a "files" source but no tracks listed falls back to the beat machine.
+
+**Known limitations**
+- The beat machine is a decent drum machine, not a produced track. Sound quality was only checked for timing, not by ear.
+- On iPhone/iPad the ring/silent switch mutes Web Audio. Bluetooth speakers add latency the browser may not report,
+  so the ball can run slightly ahead of the sound.
+- A background tab slows the scheduler's timer, so the beat may stutter if you switch away mid-verse.
+
 ---
 
 ## 7. Manual test checklist
@@ -777,6 +858,13 @@ There are no automated tests yet. Before you finish a change:
 - [ ] Optional rule: walls crumble after N turns (the original "Crumbling Walls" idea), as a toggle.
 - [ ] Show each player's shortest route length as a hint.
 
+**Freestyle**
+- [ ] Your own tracks: add files to `audio/freestyle/` and `freestyle-tracks.js` (the support is built; the list is empty).
+- [ ] Latency nudge setting (± ms) for Bluetooth speakers.
+- [ ] Loop a section of a file track (`loopStart`/`loopEnd` in bars) so short tracks fit long turns.
+- [ ] More beat-machine styles (drill, jazz-hop) and a volume control.
+- [ ] Other rhyme schemes (ABAB, AAAA) and a "word on beat 2 as well" hard mode.
+
 **New game ideas** (brainstormed with the user 2026-10-19; ★ = the assistant's top picks)
 - [ ] ★ Categories: random letter + category + short countdown, first to answer taps to score.
 - [ ] ★ Would You Rather, "sync" mode: both secretly pick A/B, reveal together, score matches.
@@ -829,3 +917,5 @@ There are no automated tests yet. Before you finish a change:
 - **2026-10-28:** Added Gomoku (9×9–15×15, click to place on desktop, tap-preview + Place on touch, keyboard arrows). Added board/stone colour tokens to `base.css`.
 - **2026-10-28:** Added Wall Race (original race-and-block game: step or build a wall from a 3–15 budget, walls are permanent, no sealing anyone in, one-level Undo).
 - **2026-10-28:** Wall Race: opening setup. Each player places up to 3 walls (from their budget) before the race, first player first.
+- **2026-12-18:** Added Freestyle (rap over a built-in Web Audio beat machine or your own tracks, closest-BPM track pick,
+  karaoke bouncing ball on 4 blocks per bar with couplet rhyme words, 8–64 bars, percentage ratings and averages).

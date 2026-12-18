@@ -1,0 +1,176 @@
+/* Freestyle: everything scoped under .game--freestyle.
+   Settings bar, steppers, gate, banner, pills and player columns come from base.css.
+   Rhyme pairs alternate between two colours: .is-a (accent) and .is-b (amber). */
+
+.game--freestyle .is-a { --rhyme: var(--accent); --rhyme-soft: var(--accent-soft); }
+.game--freestyle .is-b { --rhyme: var(--maybe); --rhyme-soft: var(--maybe-soft); }
+.game--freestyle .fs-error { --pc: var(--no); --pc-soft: var(--no-soft); }
+.game--freestyle .fs-banner { --pc: var(--accent); --pc-soft: var(--accent-soft); }
+
+/* ---------- Settings ---------- */
+.game--freestyle .fs-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.game--freestyle .fs-choice.is-active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.game--freestyle .fs-now {
+  flex: 1 1 100%;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.game--freestyle .fs-now__text { flex: 1 1 220px; color: var(--muted); }
+.game--freestyle .fs-now__text strong { color: var(--text); }
+.game--freestyle .fs-now__text small { display: block; font-size: .8rem; }
+.game--freestyle .fs-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+
+/* ---------- Gate ---------- */
+.game--freestyle .fs-rules {
+  margin: 0;
+  padding-left: 1.2em;
+  max-width: 440px;
+  text-align: left;
+  color: var(--muted);
+  display: grid;
+  gap: 4px;
+}
+.game--freestyle .fs-gate__note {
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--pc-soft);
+  color: var(--pc);
+  font-weight: 750;
+}
+
+/* ---------- Stage (the turn) ---------- */
+.game--freestyle .fs-stage {
+  display: grid;
+  gap: 14px;
+  border-top: 5px solid var(--pc);
+}
+.game--freestyle .fs-hud { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.game--freestyle .fs-hud__who { display: grid; line-height: 1.15; }
+.game--freestyle .fs-hud__name { font-size: 1.3rem; font-weight: 850; color: var(--pc); overflow-wrap: anywhere; }
+.game--freestyle .fs-hud__bar { font-weight: 750; color: var(--muted); font-variant-numeric: tabular-nums; }
+.game--freestyle .fs-hud__beat { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.game--freestyle .fs-hud__title { color: var(--muted); font-weight: 650; overflow-wrap: anywhere; }
+
+.game--freestyle .fs-progress { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.game--freestyle .fs-progress__fill { height: 100%; width: 0; background: var(--pc); transition: width .3s ease; }
+
+.game--freestyle .fs-board { display: grid; }
+.game--freestyle .fs-lines { display: grid; gap: 10px; }
+
+.game--freestyle .fs-row {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr;
+  align-items: end;
+  gap: 8px;
+  opacity: .55;
+}
+.game--freestyle .fs-row.is-current { opacity: 1; padding-top: 100px; }
+.game--freestyle .fs-row__num {
+  padding-bottom: 10px;
+  font-size: .85rem; font-weight: 800;
+  color: var(--rhyme, var(--muted));
+  text-align: center;
+}
+.game--freestyle .fs-row__blocks {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.game--freestyle .fs-block {
+  display: grid; place-items: center;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  font-weight: 850;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  overflow-wrap: anywhere;
+  text-align: center;
+  transition: transform .12s ease, background-color .12s ease, border-color .12s ease;
+}
+.game--freestyle .fs-block--word {
+  border-color: var(--rhyme);
+  background: var(--rhyme-soft);
+  color: var(--rhyme);
+}
+.game--freestyle .fs-row.is-current .fs-block { min-height: 84px; font-size: clamp(1rem, 4.2vw, 1.7rem); }
+.game--freestyle .fs-row.is-count .fs-block { color: var(--muted); font-size: 1.4rem; }
+.game--freestyle .fs-row.is-empty .fs-block { border-style: dashed; background: transparent; }
+
+/* The block the ball just landed on */
+.game--freestyle .fs-row.is-current .fs-block.is-hit {
+  border-color: var(--pc);
+  transform: translateY(3px);
+}
+.game--freestyle .fs-row.is-current .fs-block.is-hit:not(.fs-block--word) { background: var(--pc-soft); }
+.game--freestyle .fs-row.is-current .fs-block--word.is-hit { background: var(--rhyme); color: var(--surface); border-color: var(--rhyme); }
+
+.game--freestyle .fs-ball {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  background: var(--pc);
+  box-shadow: 0 0 0 4px var(--pc-soft), var(--shadow);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.game--freestyle .fs-hint { margin: 0; color: var(--muted); font-size: .9rem; text-align: center; }
+
+@media (max-width: 480px) {
+  .game--freestyle .fs-row { grid-template-columns: 1.8rem 1fr; gap: 5px; }
+  .game--freestyle .fs-row__blocks { gap: 5px; }
+  .game--freestyle .fs-row.is-current { padding-top: 90px; }
+  .game--freestyle .fs-row.is-current .fs-block { min-height: 64px; font-size: .95rem; }
+  .game--freestyle .fs-block { font-size: .8rem; }
+}
+
+/* ---------- Rating ---------- */
+.game--freestyle .fs-rate {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 560px;
+  margin: 8px auto 0;
+  padding: 28px 20px;
+  text-align: center;
+  border-top: 5px solid var(--pc);
+}
+.game--freestyle .fs-rate__title { font-size: 1.4rem; font-weight: 850; color: var(--pc); overflow-wrap: anywhere; }
+.game--freestyle .fs-rate__sub { margin: 0; color: var(--muted); }
+.game--freestyle .fs-rate__display { display: flex; align-items: center; gap: 12px; }
+.game--freestyle .fs-rate__face { font-size: 2.6rem; line-height: 1; }
+.game--freestyle .fs-rate__value {
+  font-size: 3.2rem; font-weight: 900;
+  color: var(--pc);
+  font-variant-numeric: tabular-nums;
+  min-width: 4ch;
+}
+.game--freestyle .fs-rate__slider { width: 100%; height: 40px; accent-color: var(--pc); }
+.game--freestyle .fs-rate__quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.game--freestyle .fs-rate__actions { display: grid; justify-items: center; gap: 6px; }
+
+/* ---------- Results ---------- */
+.game--freestyle .fs-result { display: flex; align-items: center; gap: 10px; }
+.game--freestyle .fs-result__face { font-size: 2.2rem; line-height: 1; }
+.game--freestyle .fs-result__value { font-size: 2.6rem; font-weight: 900; color: var(--pc); font-variant-numeric: tabular-nums; }
+.game--freestyle .fs-result__sub { margin: 0; color: var(--muted); }
+.game--freestyle .fs-words summary { cursor: pointer; font-weight: 650; color: var(--muted); }
+.game--freestyle .fs-words ol {
+  margin: 8px 0 0;
+  padding-left: 2.2em;
+  columns: 2;
+  column-gap: 20px;
+}
+.game--freestyle .fs-words li { color: var(--rhyme); font-weight: 750; text-transform: uppercase; }
